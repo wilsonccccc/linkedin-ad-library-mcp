@@ -1,0 +1,135 @@
+# linkedin-ad-library-mcp
+
+![LinkedIn Ad Library Scraper comparison chart — AdPulse Labs vs silva95gustavo, memo23, alexmorain, ivanvs, scrapesage, and unseenuser](./assets/linkedin-ad-library-v1-comparison.png)
+
+[![yun87457-web/linkedin-ad-library-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/linkedin-ad-library-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/linkedin-ad-library-mcp)
+
+Most LinkedIn Ad Library scrapers spin up headless Chromium at 2,048 MB RAM and bill $2 to $14 per 1,000 ads. The #1 Store actor (`silva95gustavo`) sits at **85.38% success** with **11.44% timeouts** (Store API snapshot, Dec 27, 2026). This zero-dependency stdio MCP wrapper (`1.0.0`) connects to our cookie-free Go HTTP engine (**23 MB RSS**, **256 MB** RAM, no login, built-in residential proxies included) for B2B competitor ads, EU DSA impressions, country reach, payer metadata, targeting matrices, MP4 video renditions, carousels, documents, Employer Brand ads, and direct `lnkd.in` shortlink unwrapping.
+
+## Measured Pure-HTTP Benchmarks
+
+| Workload | Measured Result | Notes |
+| :--- | :--- | :--- |
+| Steady Runtime Memory | **`23 MB RSS`** | Fits default `256 MB` container (`1×` start fee `$0.0005`) |
+| Standard Search Run | **`48 ads` in `10.1s`** | `73 KB` total wire payload |
+| EU DSA Detail Enrichment | **`12` EU DSA details in `7.9s`** | Impressions, country %, payer & targeting |
+| Multi-Format Brand Pull (Vercel) | **`85` Vercel ads across `8` formats in `6.1s`** | Includes Employer Brand pagination tail |
+| `lnkd.in` Shortlink Unwrap | **`7/7` direct unwraps** | SSRF-pinned direct egress (`$0` proxy bandwidth) |
+
+## MCP Tools
+
+- `search_linkedin_ads` searches LinkedIn Ad Library ads by keyword, company name, numeric `companyIds`, `payers`, `countries`, date range, impression bounds, targeting facets, or `adFormats`.
+- `get_linkedin_ad_detail` fetches full details for a single numeric LinkedIn ad ID (with `employerBrand: true` for `/ad-library/employer-brand/{id}` and `resolveDestinationUrls: true` for `lnkd.in` unwrapping).
+- `count_linkedin_ads` returns LinkedIn's total matching count (unfiltered across `adFormats`) using 1 page fetch (`$0.0001` `only-total`).
+
+## Quick Starts (MCP, REST, Apify, Clay & n8n)
+
+### 1. Claude Desktop, Cursor, Windsurf (`npx` stdio)
+
+```json
+{
+  "mcpServers": {
+    "linkedin-ad-library": {
+      "command": "npx",
+      "args": ["-y", "linkedin-ad-library-mcp"],
+      "env": {
+        "APIFY_TOKEN": "<YOUR_APIFY_TOKEN>"
+      }
+    }
+  }
+}
+```
+
+### 2. Remote Streamable HTTP MCP (Zero Install)
+
+```json
+{
+  "mcpServers": {
+    "linkedin-ad-library": {
+      "url": "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_APIFY_TOKEN>"
+      }
+    }
+  }
+}
+```
+
+### 3. Standby REST API (`cURL`)
+
+```bash
+# HubSpot Germany EU DSA detail search (POST /search)
+curl -sS -X POST "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/search" \
+  -H "Authorization: Bearer <YOUR_APIFY_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "companyIds": ["68529"],
+    "countries": ["DE"],
+    "adFormats": ["SINGLE_IMAGE", "VIDEO"],
+    "includeDetails": true,
+    "maxItems": 12
+  }'
+
+# Count only (GET /search, $0.0001 only-total)
+curl -sS -H "Authorization: Bearer <YOUR_APIFY_TOKEN>" \
+  "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/search?companies=Salesforce&countries=US&onlyTotal=true"
+
+# Single Employer Brand ad detail (GET /ads/{id}?employerBrand=true)
+curl -sS -H "Authorization: Bearer <YOUR_APIFY_TOKEN>" \
+  "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/ads/16181286?employerBrand=true"
+```
+
+### 4. Apify Batch Python (`apify-client`)
+
+```python
+from apify_client import ApifyClient
+
+client = ApifyClient("<YOUR_APIFY_TOKEN>")
+run = client.actor("spiky_closet/linkedin-ad-library-scraper").call(run_input={
+    "companyIds": ["68529"],
+    "countries": ["DE", "FR"],
+    "dateOption": "last-30-days",
+    "includeDetails": True,
+    "resolveDestinationUrls": True,
+    "maxItems": 24,
+})
+items = list(client.dataset(run["defaultDatasetId"]).iterate_items())
+print(len(items))
+```
+
+### 5. Clay & n8n Workflows
+
+- **Clay HTTP API:** Point an enrichment column at `POST https://spiky-closet--linkedin-ad-library-scraper.apify.actor/search` with `Authorization: Bearer <YOUR_APIFY_TOKEN>`. Pass `companyIds` (or `companies`), `countries`, and `includeDetails: true` to receive flat CSV-ready EU targeting arrays (`targetingLanguages`, `targetingLocations`, `targetingIncluded`, `targetingExcluded`).
+- **n8n Scheduled Alerts:** Run the Apify Actor node on a schedule with `"mode": "new-only"`, `"monitorStoreName": "li-adlib-state"`, and `"webhookUrl"` pointing to Slack, Discord, Teams, or JSON (`webhookSecret` adds `X-AdPulse-Timestamp` and `X-AdPulse-Signature` HMAC headers). Pair baseline Run #1 with `"dateOption": "last-30-days"` or a higher `maxItems` so capped monitors do not backfill older unseen ads.
+
+## Pricing (4-Tier Pay-Per-Event)
+
+| Event | FREE | BRONZE | SILVER | GOLD (`PLATINUM` / `DIAMOND`) | Notes |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `apify-actor-start` (`1×` at `256 MB`) | `$0.0005` | `$0.0005` | `$0.0005` | `$0.0005` | Residential proxies included |
+| `ad-card` (list scan) | `$0.0008` | `$0.0007` | `$0.0005` | `$0.0004` | `$0.40/1K` on GOLD+ |
+| `ad-with-details` (EU DSA + media) | `$0.0015` | `$0.0012` | `$0.0009` | `$0.0006` | `$0.60/1K` on GOLD+ |
+| `only-total` (count query) | `$0.0001` | `$0.0001` | `$0.0001` | `$0.0001` | 1 request per query |
+
+Filtered-out ads (`adFormats`, `includeEmployerBrand: false`) and `not_found_or_failed` IDs cost **`$0`**.
+
+## Environment Variables
+
+- `APIFY_TOKEN` sets your Apify API token for the default Standby MCP endpoint.
+- `LINKEDIN_ADLIB_MCP_URL` optionally points at a standalone MCP endpoint (e.g. `https://linkedin.openagentgateway.shop/adlib/mcp`).
+- `LINKEDIN_ADLIB_API_KEY` sends `X-API-Key` when targeting a custom standalone endpoint.
+
+## Also Available On
+
+- **Apify Store:** [apify.com/spiky_closet/linkedin-ad-library-scraper](https://apify.com/spiky_closet/linkedin-ad-library-scraper)
+- **o11 Gateway Docs:** [o11-gateway.md#linkedin-ad-library](https://github.com/yun87457-web/adpulse-mcp-servers/blob/main/docs/o11-gateway.md#linkedin-ad-library) (`https://linkedin.openagentgateway.shop/adlib`)
+- **OpenAPI 3.0.3 Spec:** [linkedin-ad-library.openapi-3.0.3.json](https://api.openagentgateway.shop/openapi/linkedin-ad-library.openapi-3.0.3.json)
+- **Gateway Portal:** [openagentgateway.shop](https://openagentgateway.shop/)
+- **Interactive Query Builder:** [yun87457-web.github.io/linkedin-ad-library-mcp/](https://yun87457-web.github.io/linkedin-ad-library-mcp/)
+- **Official MCP Registry:** `io.github.yun87457-web/linkedin-ad-library-mcp`
+- **All 11 AdPulse Labs APIs:** [adpulse-mcp-servers](https://github.com/yun87457-web/adpulse-mcp-servers)
+- **Pair With:** [Google Ads Transparency MCP](https://github.com/yun87457-web/google-ads-transparency-mcp) and [LinkedIn Jobs & 4-ATS Verifier MCP](https://github.com/yun87457-web/linkedin-jobs-scraper-mcp)
+
+## License
+
+MIT. Independent tool, not affiliated with LinkedIn.

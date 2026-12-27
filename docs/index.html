@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkedIn Ad Library MCP &amp; REST Query Builder — AdPulse Labs</title>
+<meta name="description" content="Build cURL, Apify Batch JSON, and MCP tool payloads for LinkedIn Ad Library Scraper & Ads API (cookie-free pure Go, EU DSA impressions, targeting, MP4 video).">
+<meta name="robots" content="index,follow">
+<style>
+  :root {
+    --bg: #F7F5F0; --card: #FFFFFF; --ink: #1A1D1B; --muted: #5C615E;
+    --line: #CFCBC0; --accent: #1B4D3E; --accent-soft: #EAF0EC;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; line-height: 1.5; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 36px; margin: 0 0 8px; line-height: 1.15; }
+  .kicker { font-family: "SF Mono", Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .sub { color: var(--muted); margin: 0 0 28px; font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--accent); padding: 20px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; font-family: "SF Mono", Menlo, monospace; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; font-size: 14px; background: #FFF; color: var(--ink); }
+  .checks { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; margin: 0; text-transform: none; font-family: inherit; font-size: 14px; color: var(--ink); }
+  .checks input { width: auto; }
+  h2 { font-family: Georgia, serif; font-size: 20px; margin: 28px 0 8px; }
+  pre { background: #161B18; color: #EFF3F0; padding: 16px; border-radius: 6px; overflow-x: auto; font-family: "SF Mono", Menlo, monospace; font-size: 13px; line-height: 1.5; margin: 0; }
+  .links { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 16px; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(27,77,62,0.3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">AdPulse Labs · LinkedIn Ad Library API #11</div>
+  <h1>Query Builder &amp; Endpoint Reference</h1>
+  <p class="sub">Zero-cost client-side helper to generate Standby REST cURL, MCP <code>tools/call</code>, and Apify Batch payloads. Independent tool, not affiliated with LinkedIn.</p>
+
+  <div class="grid">
+    <div><label for="companyIds">companyIds (CSV)</label><input id="companyIds" value="68529" placeholder="e.g. 68529"></div>
+    <div><label for="companies">companies (fuzzy)</label><input id="companies" placeholder="e.g. Salesforce"></div>
+    <div><label for="keywords">keywords</label><input id="keywords" placeholder="e.g. CRM"></div>
+    <div><label for="countries">countries (ISO-2 CSV)</label><input id="countries" value="DE" placeholder="DE,FR,US"></div>
+    <div><label for="adFormats">adFormats (CSV)</label><input id="adFormats" value="SINGLE_IMAGE,VIDEO" placeholder="VIDEO,CAROUSEL"></div>
+    <div><label for="maxItems">maxItems</label><input id="maxItems" type="number" min="1" max="100" value="12"></div>
+    <div><label for="dateOption">dateOption</label><select id="dateOption"><option value="">All (trailing 365d)</option><option value="last-30-days" selected>last-30-days</option><option value="current-month">current-month</option><option value="current-year">current-year</option><option value="last-year">last-year</option></select></div>
+    <div><label for="adId">Single Ad ID (/ads/{id})</label><input id="adId" value="1643332204" placeholder="16181286"></div>
+  </div>
+
+  <div class="checks">
+    <label><input type="checkbox" id="includeDetails" checked> includeDetails</label>
+    <label><input type="checkbox" id="resolveDestinationUrls"> resolveDestinationUrls</label>
+    <label><input type="checkbox" id="onlyTotal"> onlyTotal</label>
+    <label><input type="checkbox" id="employerBrand"> employerBrand (for /ads/{id})</label>
+  </div>
+
+  <h2>Standby REST (cURL)</h2>
+  <pre id="outCurl"></pre>
+
+  <h2>MCP JSON-RPC 2.0 (POST /mcp)</h2>
+  <pre id="outMcp"></pre>
+
+  <h2>Single Ad Detail (GET /ads/{id})</h2>
+  <pre id="outDetail"></pre>
+
+  <div class="links">
+    <a href="https://apify.com/spiky_closet/linkedin-ad-library-scraper">Apify Store</a>
+    <a href="https://api.openagentgateway.shop/openapi/linkedin-ad-library.openapi-3.0.3.json">OpenAPI 3.0.3</a>
+    <a href="https://github.com/yun87457-web/linkedin-ad-library-mcp">GitHub Repo</a>
+    <a href="https://github.com/yun87457-web/adpulse-mcp-servers/blob/main/docs/o11-gateway.md#linkedin-ad-library">o11 Gateway Docs</a>
+    <a href="https://openagentgateway.shop/">Gateway Portal</a>
+  </div>
+</div>
+<script>
+const ids = ["companyIds","companies","keywords","countries","adFormats","maxItems","dateOption","adId","includeDetails","resolveDestinationUrls","onlyTotal","employerBrand"];
+const csv = (v) => v.split(",").map(s => s.trim()).filter(Boolean);
+function render() {
+  const payload = {};
+  const cid = csv(document.getElementById("companyIds").value);
+  const comp = csv(document.getElementById("companies").value);
+  const kw = csv(document.getElementById("keywords").value);
+  const ct = csv(document.getElementById("countries").value);
+  const fmts = csv(document.getElementById("adFormats").value);
+  const dt = document.getElementById("dateOption").value;
+  const mi = Number(document.getElementById("maxItems").value) || 12;
+  if (cid.length) payload.companyIds = cid;
+  if (comp.length) payload.companies = comp;
+  if (kw.length) payload.keywords = kw;
+  if (ct.length) payload.countries = ct;
+  if (fmts.length) payload.adFormats = fmts;
+  if (dt) payload.dateOption = dt;
+  payload.includeDetails = document.getElementById("includeDetails").checked;
+  if (document.getElementById("resolveDestinationUrls").checked) payload.resolveDestinationUrls = true;
+  if (document.getElementById("onlyTotal").checked) payload.onlyTotal = true;
+  payload.maxItems = mi;
+
+  document.getElementById("outCurl").textContent =
+`curl -sS -X POST "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/search" \\
+  -H "Authorization: Bearer <YOUR_APIFY_TOKEN>" \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(payload, null, 2)}'`;
+
+  const tool = payload.onlyTotal ? "count_linkedin_ads" : "search_linkedin_ads";
+  document.getElementById("outMcp").textContent = JSON.stringify({
+    jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: { name: tool, arguments: payload }
+  }, null, 2);
+
+  const adId = (document.getElementById("adId").value || "1643332204").trim();
+  const qp = [];
+  if (document.getElementById("employerBrand").checked) qp.push("employerBrand=true");
+  if (document.getElementById("resolveDestinationUrls").checked) qp.push("resolveDestinationUrls=true");
+  document.getElementById("outDetail").textContent =
+`curl -sS -H "Authorization: Bearer <YOUR_APIFY_TOKEN>" \\
+  "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/ads/${adId}${qp.length ? "?" + qp.join("&") : ""}"`;
+}
+ids.forEach(id => document.getElementById(id).addEventListener("input", render));
+ids.forEach(id => document.getElementById(id).addEventListener("change", render));
+render();
+</script>
+</body>
+</html>

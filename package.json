@@ -1,0 +1,36 @@
+{
+  "name": "linkedin-ad-library-mcp",
+  "version": "1.0.0",
+  "description": "Cookie-free LinkedIn Ad Library scraper, REST API & MCP server (23 MB RSS, 256 MB Go binary). Extract B2B competitor ads across all creative formats with EU DSA impressions, country reach, payer, targeting matrices, MP4 videos, carousels, documents, and direct lnkd.in unwrapping.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "linkedin-ad-library-mcp": "bin/mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "linkedin",
+    "linkedin-ad-library",
+    "linkedin-ads",
+    "ad-transparency",
+    "eu-dsa",
+    "competitor-ads",
+    "b2b-ads",
+    "apify"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yun87457-web/linkedin-ad-library-mcp.git"
+  },
+  "homepage": "https://apify.com/spiky_closet/linkedin-ad-library-scraper",
+  "mcpName": "io.github.yun87457-web/linkedin-ad-library-mcp"
+}
